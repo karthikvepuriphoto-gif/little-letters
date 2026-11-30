@@ -329,6 +329,7 @@ h1{margin:0;font-size:clamp(34px,6vw,60px);color:#ff4fa3;text-shadow:3px 3px 0 #
   <button class="c4" data-pz="1">🧩<small>Picture puzzles</small></button>
   <button class="c1" data-ms="1">🥧<small>Multiply & Share</small></button>
   <button class="c2" data-ws="1">🔎<small>Word search</small></button>
+  <button class="c3" data-sbo="1">🔠<small>Spelling Blocks</small></button>
  </div>
 </section>
 
@@ -340,6 +341,7 @@ h1{margin:0;font-size:clamp(34px,6vw,60px);color:#ff4fa3;text-shadow:3px 3px 0 #
 <section class="scr" id="puzzle"><div id="pzbody"></div></section>
 <section class="scr" id="mathshare"><div id="msbody"></div></section>
 <section class="scr" id="wordsearch"><div id="wsbody"></div></section>
+<section class="scr" id="spelling"><div id="sbbody"></div></section>
 <section class="scr" id="studio"><div id="sbody"></div></section>
 <section class="scr" id="read"><div id="rbody"></div></section>
 
@@ -877,7 +879,7 @@ function teSound(){gameShell("మొదటి అక్షరం","👂");const 
 function setLang(l){S.lang=l;save();applyLang();say(l==="te"?"తెలుగు":"English")}
 function applyLang(){$("#langBtn").innerHTML=isTe()?"🇬🇧 English":"తెలుగు";document.documentElement.lang=isTe()?"te":"en";
  const L=isTe()?["అ ఆ ౧ ౨","అమ్మ ఆవు","బొమ్మలు","ఆటలు","చదువు","రంగులు"]:["ABC 123","cat dog","Draw","Play","Read","Colors & fun"];document.querySelectorAll(".hub button small").forEach((e,i)=>e.textContent=L[i]);
- const gl=isTe()?["అక్షరం కనుక్కో","లెక్కపెట్టు","ఆకారాలు","మొదటి అక్షరం","జ్ఞాపకం","వరుస బెలూన్లు","జత చేయి","వేరు చేయి","తర్వాత ఏది?","లెక్కపెట్టి జత చేయి","పెద్దది, చిన్నది","బొమ్మ పజిల్స్","గుణకారం & పంచుకో","పదాలు వెతుకు"]:["Find the letter","Count","Shapes & colors","First sound","Memory","Pop in order","Match it","Sort it","What comes next?","Count & match","Big, small, different","Picture puzzles","Multiply & Share","Word search"];document.querySelectorAll(".games button small").forEach((e,i)=>{if(gl[i])e.textContent=gl[i]})}
+ const gl=isTe()?["అక్షరం కనుక్కో","లెక్కపెట్టు","ఆకారాలు","మొదటి అక్షరం","జ్ఞాపకం","వరుస బెలూన్లు","జత చేయి","వేరు చేయి","తర్వాత ఏది?","లెక్కపెట్టి జత చేయి","పెద్దది, చిన్నది","బొమ్మ పజిల్స్","గుణకారం & పంచుకో","పదాలు వెతుకు","అక్షర దిమ్మెలు"]:["Find the letter","Count","Shapes & colors","First sound","Memory","Pop in order","Match it","Sort it","What comes next?","Count & match","Big, small, different","Picture puzzles","Multiply & Share","Word search","Spelling Blocks"];document.querySelectorAll(".games button small").forEach((e,i)=>{if(gl[i])e.textContent=gl[i]})}
 // ---------- parents ----------
 function openParents(){show("parents","home");const row=(arr)=>arr.map(c=>`<span class="pc ${PR().free[c]?"m2":PR().traced[c]?"m1":""}">${c}</span>`).join("");const s=sets();
  $("#pbody").innerHTML=`<p>⭐ Stars: <b>${S.stars}</b> · Stickers: ${unlockedStickers().length}/${STICKERS.length} · Words: ${Object.keys(PR().words).length}/${WL().length} · Pictures: ${S.gallery.length}</p>
@@ -998,4 +1000,5 @@ function rQuiz(st){const q=st.q;rShow(rbar("map",st.e+" "+st.t)+`<div class="rca
 <script src="puzzle.js"></script>
 <script src="mathshare.js"></script>
 <script src="wordsearch.js"></script>
+<script src="spelling.js"></script>
 </body></html>

@@ -14,3 +14,6 @@ Noto Sans Telugu (SIL Open Font License, see OFL-NotoSansTelugu.txt).
 
 ## Multiply & Share / Word search
 Original kindergarten activities in mathshare.js and wordsearch.js. Word list uses common American English CVC words with emoji picture clues.
+
+## Spelling Blocks
+Original activity in spelling.js, inspired by classic wooden letter-cube spelling trays. Cubes and tray are drawn with CSS 3D and canvas-generated wood grain; picture cards use emoji. Word clips (sb_*.mp3) use the same Piper "Amy" en_US voice.
