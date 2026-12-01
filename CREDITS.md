@@ -17,3 +17,6 @@ Original kindergarten activities in mathshare.js and wordsearch.js. Word list us
 
 ## Spelling Blocks
 Original activity in spelling.js, inspired by classic wooden letter-cube spelling trays. Cubes and tray are drawn with CSS 3D and canvas-generated wood grain; picture cards use emoji. Word clips (sb_*.mp3) use the same Piper "Amy" en_US voice.
+
+## Story Path
+Original lesson path in stories.js / storydata.js: 10 decodable mini-stories written for Little Letters (CC0), scenes drawn as SVG with emoji, sparkly scratch-to-reveal canvas, picture questions, story ordering and a sticker book. Inspired by the general structured-literacy lesson loop (sounds, word reading, decodable book, comprehension); no content, art or names from any other app. Narration (sp_*.mp3) uses the same Piper "Amy" en_US voice.

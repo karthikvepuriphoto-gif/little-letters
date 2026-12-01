@@ -265,7 +265,7 @@ h1{margin:0;font-size:clamp(34px,6vw,60px);color:#ff4fa3;text-shadow:3px 3px 0 #
   <button class="c5" data-go="read" aria-label="Learn to read">📖<small>Read</small></button>
   <button class="c6" data-go="studio" aria-label="Colors and fun">🌈<small>Colors & fun</small></button>
  </div>
- <div class="bar"><button data-go="gallery" class="mini">🖼️ Gallery</button><span class="sp"></span><button id="parentBtn" title="Hold for grown-ups">👪 Hold for grown-ups</button></div>
+ <div class="bar"><button data-go="gallery" class="mini">🖼️ Gallery</button><button data-spo="home" class="mini" style="background:linear-gradient(90deg,#ff80ab,#ffd54f,#69f0ae)">🗺️ Story Path</button><span class="sp"></span><button id="parentBtn" title="Hold for grown-ups">👪 Hold for grown-ups</button></div>
 </section>
 
 <section class="scr" id="letters">
@@ -342,6 +342,7 @@ h1{margin:0;font-size:clamp(34px,6vw,60px);color:#ff4fa3;text-shadow:3px 3px 0 #
 <section class="scr" id="mathshare"><div id="msbody"></div></section>
 <section class="scr" id="wordsearch"><div id="wsbody"></div></section>
 <section class="scr" id="spelling"><div id="sbbody"></div></section>
+<section class="scr" id="storypath"><div id="spbody"></div></section>
 <section class="scr" id="studio"><div id="sbody"></div></section>
 <section class="scr" id="read"><div id="rbody"></div></section>
 
@@ -933,7 +934,7 @@ function openRead(){show("read","write");rMap()}
 function grpDone(i){return RD.groups[i].filter(l=>RP.heard[l]).length}
 function rMap(){const G=RD.groups.map((g,i)=>{const d=grpDone(i),all=d===g.length;return `<button class="rstep ${all?"done":""}" data-g="${i}"><b>${g.join(" ")}</b><small>${all?"🌟":"🔊 "+d+"/"+g.length}</small></button>`}).join("");
  const nb=Object.keys(RP.blend).length,ns=Object.keys(RP.sight).length,nt=Object.keys(RP.story).length;
- rShow(rbar("home","📖 Learn to Read")+`<div class="rmap"><div class="rlab">1 · Letter sounds</div><div class="rpath">${G}</div>
+ rShow(rbar("home","📖 Learn to Read")+`<div class="rmap"><button class="spbanner" data-spo="read">🗺️ Story Path<small>Read stories · scratch pictures · win stickers</small></button><div class="rlab">1 · Letter sounds</div><div class="rpath">${G}</div>
  <div class="rlab">2 · Sound it out</div><div class="rpath"><button class="rstep big ${nb>=RD.cvc.length?"done":""}" id="goBlend"><b>c·a·t ➜ cat</b><small>${nb?"🌟 ":""}${nb}/${RD.cvc.length}</small></button></div>
  <div class="rlab">3 · Sight words</div><div class="rpath"><button class="rstep big ${ns>=RD.sight.length?"done":""}" id="goSight"><b>the · I · see</b><small>${ns?"🌟 ":""}${ns}/${RD.sight.length}</small></button></div>
  <div class="rlab">4 · Little books</div><div class="rpath">${RD.stories.map(s=>`<button class="rstep ${RP.story[s.id]?"done":""}" data-st="${s.id}"><b>${s.e}</b><small>${RP.story[s.id]?"🌟 ":""}${s.t}</small></button>`).join("")}</div></div>`);
@@ -1001,4 +1002,6 @@ function rQuiz(st){const q=st.q;rShow(rbar("map",st.e+" "+st.t)+`<div class="rca
 <script src="mathshare.js"></script>
 <script src="wordsearch.js"></script>
 <script src="spelling.js"></script>
+<script src="storydata.js"></script>
+<script src="stories.js"></script>
 </body></html>
