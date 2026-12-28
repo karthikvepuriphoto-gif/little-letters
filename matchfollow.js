@@ -142,6 +142,7 @@ window.MF_KIDS=[
 const PK="little-letters-matchfollow-v1";
 let P;try{P=JSON.parse(localStorage.getItem(PK)||"{}")}catch(e){P={}}
 P=Object.assign({n:4,seen:{},M:{},rounds:0},P);
+if(!P.M||typeof P.M!=="object")P.M={};if(!P.seen||typeof P.seen!=="object")P.seen={};if(P.style!=="quiz")P.style="match";P.v=2;
 const psave=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}};
 const $$=s=>document.querySelector(s);
 const rnd=n=>Math.floor(Math.random()*n),shuf=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
@@ -173,7 +174,7 @@ const label=(p,side)=>side==="L"?p.L:p.R;
 const factSpeech=p=>(p.kind==="kid"?p.L+" and "+p.R:p.R+(p.L===p.R?"":", "+p.L))+". Did you know? "+p.fact+" Memory trick: "+p.trick;
 
 // ---------- category picker ----------
-function menu(first){G=null;show("matchfollow","games");
+function matchMenu(first){G=null;show("matchfollow","games");
  const tl=trickyList().length;
  const card=(k,cls)=>{const c=CATS[k];return '<button class="mfcat '+cls+'" data-mfc="'+k+'"><span class="mfi">'+c.icon+'</span><b>'+c.name+'</b><small>'+(k==="mix"?"States · countries · animals · opposites":c.pool.length+" pairs to learn")+'</small><span class="mfbadge">⭐ '+countM(c.pool)+' / '+c.pool.length+' mastered</span></button>'};
  body(bar("games","🔗 Match the Following")+
@@ -280,12 +281,146 @@ function win(){if(!G||G.won)return;G.won=true;addStar(1);P.rounds=(P.rounds||0)+
  '<div class="mfrecap">'+G.pairs.map(p=>'<div class="mfrr '+(mastered(p)?"m":"t")+'" data-mfr="'+p.id+'"><div class="mfrp"><span>'+p.li+' '+esc(p.L)+'</span> <b>→</b> <span>'+esc(p.R)+' '+(p.kind==="kid"?p.ri:"🏛️")+'</span> <span class="mfmb">'+(mastered(p)?"⭐ mastered":"🧠 practice again")+'</span><button class="mflisten" data-mfl="'+p.id+'">🔊</button></div><div class="mff1"><b>💡 Did you know?</b> '+esc(p.fact)+'</div><div class="mff2"><b>🧠 Memory trick:</b> '+esc(p.trick)+'</div></div>').join("")+'</div></div>';
  speak("Great matching! You earned a star!")}
 
+
+// ---------- Quiz mode (multiple choice) : shares data, facts, tricks, speech and mastery with Match ----------
+const QN=10;
+const REGION={};[["Alaska","Hawaii","Washington","Oregon","California","Nevada","Idaho","Montana","Wyoming","Utah","Colorado","Arizona","New Mexico"].forEach(s=>REGION[s]="W"),
+ ["North Dakota","South Dakota","Nebraska","Kansas","Minnesota","Iowa","Missouri","Wisconsin","Illinois","Michigan","Indiana","Ohio"].forEach(s=>REGION[s]="M"),
+ ["Texas","Oklahoma","Arkansas","Louisiana","Mississippi","Alabama","Tennessee","Kentucky","Georgia","Florida","South Carolina","North Carolina","Virginia","West Virginia","Maryland","Delaware"].forEach(s=>REGION[s]="S"),
+ ["Pennsylvania","New Jersey","New York","Connecticut","Rhode Island","Massachusetts","Vermont","New Hampshire","Maine"].forEach(s=>REGION[s]="N")].forEach(()=>{});
+const CONT={};[["United States","Brazil","Canada","Mexico","Argentina","Chile","Peru","Colombia","Cuba"].forEach(s=>CONT[s]="AM"),
+ ["France","United Kingdom","Italy","Germany","Spain","Russia","Greece","Netherlands","Belgium","Switzerland","Austria","Sweden","Norway","Denmark","Finland","Poland","Portugal","Ireland"].forEach(s=>CONT[s]="EU"),
+ ["India","Japan","China","South Korea","Thailand","Vietnam","Indonesia","Pakistan","Bangladesh","Saudi Arabia","United Arab Emirates","Philippines","Malaysia","Singapore","Nepal"].forEach(s=>CONT[s]="AS"),
+ ["Australia","Egypt","South Africa","Kenya","Nigeria","Morocco","New Zealand"].forEach(s=>CONT[s]="AF")].forEach(()=>{});
+// well-known non-capital cities, used now and then as plausible wrong answers for "capital of STATE?"
+const BIGCITY={California:["Los Angeles","San Francisco"],"New York":["New York City"],Illinois:["Chicago"],Texas:["Houston","Dallas"],Pennsylvania:["Philadelphia"],Florida:["Miami"],Washington:["Seattle"],Nevada:["Las Vegas"],Missouri:["Kansas City"],Michigan:["Detroit"],Louisiana:["New Orleans"],Massachusetts:["Boston"],Georgia:["Atlanta"],Colorado:["Denver"]};
+const style=()=>P.style==="quiz"?"quiz":"match";
+const isQuiz=()=>style()==="quiz";
+
+function menu(first){G=null;QZ=null;show("matchfollow","games");
+ const tl=trickyList().length,qz=isQuiz();
+ const card=(k,cls)=>{const c=CATS[k];return '<button class="mfcat '+cls+'" data-mfc="'+k+'"><span class="mfi">'+c.icon+'</span><b>'+c.name+'</b><small>'+(k==="mix"?"States · countries · animals · opposites":c.pool.length+" pairs to learn")+'</small><span class="mfbadge">⭐ '+countM(c.pool)+' / '+c.pool.length+' mastered</span></button>'};
+ body(bar("games",qz?"❓ Match &amp; Quiz":"🔗 Match the Following")+
+ '<div class="mfstyle" role="group" aria-label="Game style"><button data-mfy="match" class="'+(qz?"":"on")+'">🔗 Match</button><button data-mfy="quiz" class="'+(qz?"on":"")+'">❓ Quiz</button></div>'+
+ '<div class="mfintro">'+(qz?"Pick a quiz! Tap the right answer.":"Pick a game! Tap a card, then tap its match.")+'</div>'+
+ '<div class="mfcats">'+card("states","a")+card("countries","b")+card("mix","c")+'</div>'+
+ (qz?'<div class="mfopts"><span>❓ '+QN+' questions each round, with 4 answers to choose from</span></div>':
+ '<div class="mfopts"><span>Pairs:</span><button data-mfn="4" class="'+(P.n===4?"on":"")+'">4 · easier</button><button data-mfn="5" class="'+(P.n===5?"on":"")+'">5 · challenge</button></div>')+
+ (tl?'<div class="mfopts"><button class="mfprac" data-mfc="tricky">🧠 Practice Tricky Ones <small>('+tl+')</small></button></div>':'')+
+ '<div class="mflegend">⭐ Mastered = '+(qz?"answered":"matched")+' with no mistakes and no hint. 🧠 Tricky ones come back sooner! Match and Quiz share your progress.</div>');
+ if(first)setTimeout(()=>{if(live(tok))speak(qz?"Quiz time! Pick a quiz.":"Match the following! Pick a game.")},280)}
+
+// deal n items for the quiz, using its own no-repeat cycle; tricky items come back sooner
+function qdeal(mode){const n=QN;let pool;
+ if(mode==="tricky"){const t=trickyList();pool=t.length>=n?t:[...t,...shuf(ALL.filter(p=>!tricky(p)&&!mastered(p))),...shuf(ALL.filter(mastered))]}
+ else pool=CATS[mode].pool;
+ P.qseen=P.qseen||{};let seen=P.qseen[mode]||[];
+ let fresh=pool.filter(p=>!seen.includes(p.id));
+ if(fresh.length<n){fresh=[...fresh,...shuf(pool.filter(p=>seen.includes(p.id)))];seen=[]}
+ const tr=shuf(fresh.filter(tricky)),rest=shuf(fresh.filter(p=>!tricky(p)));
+ let pick=tr.slice(0,mode==="tricky"?n:Math.min(tr.length,Math.ceil(n/3)));
+ for(const p of [...rest,...tr]){if(pick.length>=n)break;if(!pick.includes(p))pick.push(p)}
+ pick=shuf(pick.slice(0,n));
+ P.qseen[mode]=[...seen,...pick.map(p=>p.id)];psave();
+ return pick}
+
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const art=s=>s==="a"||s==="e"||s==="i"||s==="o"||s==="u"?"an ":"a ";
+function qPrompt(p,dir){
+ if(p.kind!=="kid"){const what=p.kind==="state"?"state":"country";return dir==="f"?"What is the capital of "+p.L+"?":p.R+" is the capital of which "+what+"?"}
+ if(p.tag==="Animals & sounds")return dir==="f"?"What sound does "+art(p.L.toLowerCase())+p.L.toLowerCase()+" make?":"Which animal says \u201c"+p.R+"\u201d?";
+ if(p.tag==="Baby animals")return dir==="f"?"What is a baby "+p.L.toLowerCase()+" called?":cap(art(p.R.toLowerCase()))+p.R+" is the baby of which animal?";
+ return dir==="f"?"What is the opposite of "+p.L+"?":"What is the opposite of "+p.R+"?"}
+const qSide=dir=>dir==="f"?"R":"L";
+const qAns=(p,dir)=>dir==="f"?p.R:p.L;
+const qIcon=(p,dir)=>dir==="f"?(p.kind==="kid"?p.ri:"🏛️"):p.li;
+function qGroup(p){return p.kind==="kid"?KI.filter(x=>x.tag===p.tag):p.kind==="state"?ST:CO}
+function qOptions(p,dir){const ans=qAns(p,dir),asked=dir==="f"?p.L:p.R;const used=new Set([ans.toLowerCase(),asked.toLowerCase()]);
+ const cands=qGroup(p).filter(x=>x.id!==p.id);
+ const near=x=>p.kind==="state"?REGION[x.L]===REGION[p.L]:p.kind==="country"?CONT[x.L]===CONT[p.L]:true;
+ const order=[...shuf(cands.filter(near)),...shuf(cands.filter(x=>!near(x)))];
+ const out=[];
+ if(dir==="f"&&p.kind==="state"&&Math.random()<.5){const big=Object.entries(BIGCITY).filter(([s])=>s===p.L||REGION[s]===REGION[p.L]).flatMap(([,c])=>c).filter(c=>!used.has(c.toLowerCase())&&!ST.some(s=>s.R===c&&REGION[s]!==REGION[p.L]));
+  const caps=new Set(ST.map(s=>s.R));const pick=shuf(big.filter(c=>!caps.has(c)||Object.entries(BIGCITY).some(([s,c2])=>c2.includes(c)&&(s===p.L||REGION[s]===REGION[p.L]))));
+  if(pick.length){out.push({t:pick[0],ic:"🏙️",id:null});used.add(pick[0].toLowerCase())}}
+ for(const x of order){if(out.length>=3)break;const t=qAns(x,dir);if(used.has(t.toLowerCase()))continue;
+  // a wrong answer must not secretly be right (e.g. same capital name)
+  used.add(t.toLowerCase());out.push({t,ic:qIcon(x,dir),id:x.id})}
+ return shuf([{t:ans,ic:qIcon(p,dir),id:p.id,ok:true},...out])}
+
+let QZ=null;
+function quizPlay(mode){G=null;const items=qdeal(mode);const cat=CATS[mode];
+ const dirs=shuf(items.map((_,i)=>i%2?"r":"f"));
+ QZ={mode,qs:items.map((p,i)=>({p,dir:dirs[i]})),i:0,res:[],right:0,answered:false,hinted:false,missed:false};
+ body(bar("menu",cat.icon+" "+cat.name+" Quiz",'<button class="mfhint" data-mqh="1">💡 Hint</button>')+
+ '<div class="mqprog" id="mqprog"></div><div class="mqwrap" id="mqwrap"><div class="mqmain"><div class="mqq" id="mqq"></div><div class="mqopts" id="mqopts"></div></div>'+
+ '<div class="mqside"><div class="mqfb empty" id="mqfb"><span>🤔 Pick an answer! Tap 🔊 to hear the question.</span></div><button class="mqnext hide" id="mqnext" data-mqn="1">Next ➡️</button></div></div>'+
+ '<div class="mfdone hide" id="mqdone"></div>');
+ qShow()}
+function qProg(){const e=$$("#mqprog");if(!e||!QZ)return;e.innerHTML='<span class="mqdots">'+QZ.qs.map((_,i)=>{const r=QZ.res[i];return '<i class="mqdot '+(r==="ok"?"ok":r?"miss":i===QZ.i?"cur":"")+'">'+(r==="ok"?"⭐":r?"💜":"")+'</i>'}).join("")+'</span> <small>Question '+(QZ.i+1)+' / '+QZ.qs.length+' · ⭐ '+QZ.right+'</small>'}
+function qShow(){const q=QZ.qs[QZ.i],p=q.p;QZ.answered=false;QZ.hinted=false;QZ.missed=false;q.opts=qOptions(p,q.dir);q.text=qPrompt(p,q.dir);
+ const flag=p.kind==="country"?(q.dir==="f"?p.li:"🏛️"):p.kind==="state"?(q.dir==="f"?p.li:"🏛️"):(q.dir==="f"?p.li:p.ri);
+ $$("#mqq").innerHTML='<button class="mqqin" data-mqq="1" aria-label="hear the question"><span class="mqqf">'+flag+'</span><span class="mqqt">'+esc(q.text)+'</span><span class="mqqspk">🔊</span></button>';
+ $$("#mqopts").innerHTML=q.opts.map((o,i)=>'<button class="mqopt c'+i+'" data-mqo="'+i+'"><span class="mqol">'+'ABCD'[i]+'</span><span class="mqoi">'+o.ic+'</span><span class="mqot">'+esc(o.t)+'</span></button>').join("");
+ const f=$$("#mqfb");f.className="mqfb empty";f.innerHTML='<span>🤔 Pick an answer! Tap 🔊 to hear the question.</span>';
+ $$("#mqnext").classList.add("hide");const hb=$$("[data-mqh]");if(hb)hb.disabled=false;
+ qProg();qFit();const t=tok;setTimeout(()=>{if(live(t)&&QZ&&!QZ.answered)speak(q.text)},250)}
+function qFit(){const box=$$("#mqopts");if(!box||!QZ)return;
+ document.querySelectorAll("#mqopts .mqot, #mqq .mqqt").forEach(t=>{t.style.fontSize="";let fs=parseFloat(getComputedStyle(t).fontSize);let guard=0;
+  while(guard++<14&&(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+1||[...t.getClientRects()].some(r=>r.width>t.clientWidth+1))&&fs>12){fs-=1;t.style.fontSize=fs+"px"}})}
+addEventListener("resize",()=>{if(QZ&&$$("#matchfollow").classList.contains("on"))setTimeout(qFit,90)});
+function qSpark(el){const r=el.getBoundingClientRect();for(let i=0;i<6;i++){const s=document.createElement("span");s.className="mfspark";s.textContent=["✨","⭐","💖","🌟","🎉","💫"][i];s.style.left=(r.left+r.width/2)+"px";s.style.top=(r.top+r.height/2)+"px";s.style.setProperty("--dx",((Math.random()-.5)*140)+"px");s.style.setProperty("--dy",(-20-Math.random()*80)+"px");document.body.appendChild(s);setTimeout(()=>s.remove(),900)}}
+function qFeedback(p,ok){const f=$$("#mqfb");f.className="mqfb "+(ok?"good":"soft");
+ const city=p.kind!=="kid";
+ f.innerHTML='<div class="mqfbt">'+(ok?"🎉 Correct!":"💛 Almost! The answer is <b>"+esc(QZ.qs[QZ.i].dir==="f"?p.R:p.L)+"</b>")+'</div>'+
+ '<div class="mffh"><span>'+(city?"🏙️ "+esc(p.R)+(p.L===p.R?"":", "+esc(p.L)):p.li+" "+esc(p.L)+" → "+esc(p.R))+'</span><button class="mflisten" data-mfl="'+p.id+'">🔊 Listen</button></div>'+
+ (ok?'<div class="mff1"><b>💡 Did you know?</b> '+esc(p.fact)+'</div>':'')+
+ '<div class="mff2"><b>🧠 Memory trick:</b> '+esc(p.trick)+'</div>';
+ const nb=$$("#mqnext");nb.classList.remove("hide");nb.textContent=QZ.i===QZ.qs.length-1?"See Results 🏁":"Next ➡️"}
+function qAnswer(btn){if(!QZ||QZ.answered||btn.classList.contains("gone"))return;const q=QZ.qs[QZ.i],p=q.p,o=q.opts[+btn.dataset.mqo];
+ if(o.ok){QZ.answered=true;btn.classList.add("right");chime();qSpark(btn);
+  document.querySelectorAll("#mqopts .mqopt").forEach(b=>{if(b!==btn)b.classList.add("dim")});
+  const clean=!QZ.missed&&!QZ.hinted;const m=M(p.id);m.s++;if(clean){m.m=1;m.t=0;QZ.right++}else{m.t=1;m.m=0}
+  QZ.res[QZ.i]=clean?"ok":QZ.missed?"wrong":"hint";psave();
+  const hb=$$("[data-mqh]");if(hb)hb.disabled=true;
+  qFeedback(p,!QZ.missed);qProg();
+  const t=tok;setTimeout(()=>{if(live(t))speak((QZ.missed?"Yes, that's it! ":"Correct! ")+(p.kind==="kid"?p.L+" and "+p.R+". ":"")+(QZ.missed?"Memory trick: "+p.trick:"Did you know? "+p.fact+" Memory trick: "+p.trick))},450);
+ }else{QZ.missed=true;btn.classList.add("wrong");btn.disabled=true;boop();
+  const m=M(p.id);m.w++;m.t=1;m.m=0;psave();
+  const rb=[...document.querySelectorAll("#mqopts .mqopt")].find(b=>q.opts[+b.dataset.mqo].ok);if(rb){rb.classList.remove("pulse");void rb.offsetWidth;rb.classList.add("reveal")}
+  qFeedback(p,false);speak("Almost! "+(q.dir==="f"?p.L+(p.kind==="kid"?" goes with ":"'s capital is ")+p.R:qAns(p,q.dir))+". Memory trick: "+p.trick);
+  // let them tap the right answer to finish the question
+  QZ.answered=true;QZ.res[QZ.i]="wrong";const hb=$$("[data-mqh]");if(hb)hb.disabled=true;
+  document.querySelectorAll("#mqopts .mqopt").forEach(b=>{if(b!==rb&&b!==btn)b.classList.add("dim")});qProg()}}
+function qHint(){if(!QZ||QZ.answered)return;const q=QZ.qs[QZ.i];const wrongs=shuf([...document.querySelectorAll("#mqopts .mqopt")].filter(b=>!q.opts[+b.dataset.mqo].ok&&!b.classList.contains("gone")&&!b.classList.contains("wrong")));
+ if(wrongs.length<=1&&QZ.hinted)return;QZ.hinted=true;const m=M(q.p.id);m.t=1;m.m=0;psave();
+ wrongs.slice(0,2).forEach(b=>{b.classList.add("gone");b.disabled=true});tone(1200,.2,"sine",.06);speak("Here is a hint! I took away two wrong answers.");
+ const hb=$$("[data-mqh]");if(hb)hb.disabled=true}
+function qNext(){if(!QZ||!QZ.answered)return;if(QZ.i<QZ.qs.length-1){QZ.i++;qShow()}else qWin()}
+function qWin(){if(!QZ||QZ.done)return;QZ.done=true;addStar(1);P.qrounds=(P.qrounds||0)+1;psave();
+ setTimeout(()=>{ding([523,659,784,1046],.07);confetti()},200);
+ const missed=QZ.qs.filter((q,i)=>QZ.res[i]!=="ok"),tl=trickyList().length,n=QZ.qs.length;
+ const row=(q,i)=>'<div class="mfrr '+(QZ.res[i]==="ok"?"m":"t")+'"><div class="mfrp"><span>'+q.p.li+' '+esc(q.p.L)+'</span> <b>→</b> <span>'+esc(q.p.R)+' '+(q.p.kind==="kid"?q.p.ri:"🏛️")+'</span> <span class="mfmb">'+(QZ.res[i]==="ok"?"⭐ mastered":QZ.res[i]==="hint"?"💡 used a hint":"🧠 practice again")+'</span><button class="mflisten" data-mfl="'+q.p.id+'">🔊</button></div><div class="mff1"><b>💡 Did you know?</b> '+esc(q.p.fact)+'</div><div class="mff2"><b>🧠 Memory trick:</b> '+esc(q.p.trick)+'</div></div>';
+ const d=$$("#mqdone");d.classList.remove("hide");
+ d.innerHTML='<div class="mfdcard"><div class="mfdt">🎉 Quiz complete! ⭐</div><div class="mfds">You got '+QZ.right+' / '+n+' on the first try and earned a star!</div>'+
+ '<div class="mqdots big">'+QZ.res.map(r=>'<i class="mqdot '+(r==="ok"?"ok":"miss")+'">'+(r==="ok"?"⭐":"💜")+'</i>').join("")+'</div>'+
+ '<div class="mfdbtns"><button class="mfnext" data-mqx="1">Next Quiz ➡️</button><button data-mfb="menu">🔀 Categories</button>'+(tl?'<button class="mfprac" data-mfc="tricky">🧠 Practice Tricky Ones ('+tl+')</button>':'')+'</div>'+
+ '<div class="mfrh">'+(missed.length?"📚 Let's remember these ("+missed.length+")":"🌟 Perfect! Here are your fun facts")+'</div>'+
+ '<div class="mfrecap">'+(missed.length?missed.map(q=>row(q,QZ.qs.indexOf(q))).join(""):QZ.qs.map(row).join(""))+'</div></div>';
+ speak("Quiz complete! You got "+QZ.right+" out of "+n+". You earned a star!"+(missed.length?" Let's look at the ones to practice again.":""))}
+
 // ---------- events ----------
 document.addEventListener("click",e=>{
  if(e.target.closest("[data-mfo]")){menu(true);return}
- const b=e.target.closest("[data-mfb]");if(b){const v=b.dataset.mfb;tok++;try{speechSynthesis.cancel()}catch(x){}if(v==="games"){rStop();show("games")}else menu(false);return}
+ const b=e.target.closest("[data-mfb]");if(b){const v=b.dataset.mfb;tok++;try{speechSynthesis.cancel()}catch(x){}if(v==="games"){rStop();show("games")}else menu(false);QZ=null;return}
  const n=e.target.closest("[data-mfn]");if(n){P.n=+n.dataset.mfn;psave();document.querySelectorAll("[data-mfn]").forEach(x=>x.classList.toggle("on",x===n));tone(700,.08,"triangle",.05);return}
- const c=e.target.closest("[data-mfc]");if(c){play(c.dataset.mfc);return}
+ const y=e.target.closest("[data-mfy]");if(y){P.style=y.dataset.mfy==="quiz"?"quiz":"match";psave();menu(false);tone(700,.08,"triangle",.05);return}
+ const c=e.target.closest("[data-mfc]");if(c){(isQuiz()?quizPlay:play)(c.dataset.mfc);return}
+ const qo=e.target.closest("#mqopts .mqopt");if(qo){qAnswer(qo);return}
+ if(e.target.closest("[data-mqq]")){if(QZ)speak(QZ.qs[QZ.i].text);return}
+ if(e.target.closest("[data-mqh]")){qHint();return}
+ if(e.target.closest("[data-mqn]")){qNext();return}
+ if(e.target.closest("[data-mqx]")){quizPlay(QZ?QZ.mode:"mix");return}
  if(e.target.closest("[data-mfh]")){hint();return}
  if(e.target.closest("[data-mfx]")){play(G?G.mode:"mix");return}
  const l=e.target.closest("[data-mfl]");if(l){speak(factSpeech(BY[l.dataset.mfl]));return}
@@ -359,7 +494,48 @@ const css=`
 @media (max-height:520px){.mffact{font-size:13px;min-height:40px;max-height:25vh;padding:3px 10px}.mffh{font-size:15px}.mfdt{font-size:24px}.mfrr{font-size:13px}#mfbody .bar{padding:2px 0}.mfprog{font-size:16px}}
 @media (max-width:420px){.mfcard{padding:3px 5px;gap:4px;border-radius:16px;font-size:min(var(--mf,20px),17px)}.mfcard .mfe{font-size:21px}.mfcols .mfcol{width:46%}.mfheads span{width:46%}.mffact{font-size:14px}.mfcol{width:44%}.mfheads span{width:44%}}
 @media (max-width:480px){#mfbody .bar{gap:6px}#matchfollow .stitle{font-size:19px;line-height:1.1}#mfbody .bar .stars{font-size:19px;padding:6px 10px}.mfhint{font-size:16px;padding:4px 10px;min-height:46px;white-space:nowrap}}
+
+.mfstyle{display:flex;justify-content:center;gap:6px;background:#fff;border-radius:24px;padding:5px;max-width:440px;width:90%;margin:2px auto 6px;box-shadow:0 3px 0 rgba(0,0,0,.08);box-sizing:border-box}
+.mfstyle button{flex:1;font-size:21px;font-weight:900;min-height:50px;border-radius:19px;box-shadow:none;background:#f3e5f5;color:#6a3fb5}
+.mfstyle button.on{background:linear-gradient(90deg,#ff80ab,#b388ff);color:#fff}
+.mqprog{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2;margin:2px 0 4px}.mqprog small{font-size:14px;font-weight:800;color:#6a3fb5}
+.mqdots{display:inline-flex;gap:5px;vertical-align:middle;flex-wrap:wrap;justify-content:center}
+.mqdot{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #d1c4e9;font-style:normal;font-size:14px;box-sizing:border-box}
+.mqdot.cur{border-color:#ff4fa3;box-shadow:0 0 0 3px #ffd6ea}
+.mqdot.ok{background:#fff59d;border-color:#ffca28}.mqdot.miss{background:#ede7f6;border-color:#b388ff;font-size:12px}
+.mqdots.big{justify-content:center;margin:4px 0}.mqdots.big .mqdot{width:30px;height:30px;font-size:17px}
+.mqwrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.mqmain{display:flex;flex-direction:column;gap:8px;flex:1.25;min-height:0}
+.mqq{flex:none}
+.mqqin{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:76px;padding:8px 12px;border-radius:24px;border:4px solid #fff;background:linear-gradient(120deg,#ffe082,#ffab91 50%,#f8bbd0);font-weight:900;font-size:clamp(20px,3.2vw,32px);line-height:1.15;box-sizing:border-box;color:#4a2c6b}
+.mqqf{font-size:1.6em;line-height:1;flex:none}.mqqt{flex:0 1 auto;min-width:0;overflow-wrap:normal}.mqqspk{font-size:.8em;flex:none;opacity:.85}
+.mqopts{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
+.mqopt{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:6px 10px 6px 34px;border-radius:24px;border:4px solid #fff;font-weight:900;font-size:clamp(18px,2.8vw,30px);line-height:1.1;box-sizing:border-box;overflow:hidden;transition:transform .15s}
+.mqopt .mqol{position:absolute;left:7px;top:7px;width:24px;height:24px;border-radius:50%;background:#fff;font-size:14px;line-height:24px;text-align:center;color:#6a3fb5}
+.mqopt .mqoi{flex:none;font-size:1.15em}.mqopt .mqot{min-width:0;overflow-wrap:normal;word-break:normal;text-align:center}
+.mqopt.c0{background:linear-gradient(160deg,#fff9c4,#ffe082)}.mqopt.c1{background:linear-gradient(160deg,#e1f5fe,#81d4fa)}.mqopt.c2{background:linear-gradient(160deg,#f8bbd0,#f48fb1)}.mqopt.c3{background:linear-gradient(160deg,#dcedc8,#aed581)}
+.mqopt.right{background:linear-gradient(160deg,#b9f6ca,#69f0ae)!important;border-color:#00c853;animation:mfpop .35s}
+.mqopt.reveal{border-color:#00c853;animation:mfpulse .7s 3}
+.mqopt.wrong{background:#ffe0e6!important;animation:mfwig .55s;opacity:.8}
+.mqopt.dim{opacity:.45}
+.mqopt.gone{visibility:hidden}
+.mqside{display:flex;flex-direction:column;gap:6px;flex:none;min-height:0}
+.mqfb{background:linear-gradient(90deg,#fff,#f3e5f5);border:3px solid #ce93d8;border-radius:18px;padding:6px 12px;font-size:15px;line-height:1.25;min-height:58px;max-height:26vh;overflow:auto;box-sizing:border-box}
+.mqfb.empty{display:flex;align-items:center;justify-content:center;color:#8e6bbf;font-weight:700;text-align:center}
+.mqfb.good{border-color:#69f0ae;background:linear-gradient(90deg,#f1fff4,#e8f5e9)}.mqfb.soft{border-color:#ffd54f;background:linear-gradient(90deg,#fffde7,#fff8e1)}
+.mqfbt{font-weight:900;font-size:19px;color:#2e7d32;text-align:center}.mqfb.soft .mqfbt{color:#e65100}
+.mqnext{font-size:21px;font-weight:900;min-height:54px;background:linear-gradient(90deg,#69f0ae,#b2ff59)!important}
+.mqnext.hide{display:none}
+.mfhint:disabled{opacity:.45}
+@media (orientation:landscape) and (max-height:520px){.mfstyle ~ .mfcats .mfcat{min-height:96px!important;padding:6px 8px}.mfstyle ~ .mfcats .mfcat .mfi{font-size:36px!important}.mfstyle ~ .mfopts{margin-top:6px}.mfstyle ~ .mflegend{display:none}.mfstyle ~ .mfintro{margin:0 0 4px}}
+@media (orientation:landscape) and (max-height:520px) and (max-width:900px){#mfbody .bar{padding:0}.mfstyle button{min-height:38px}}
+@media (orientation:landscape) and (max-height:420px){.mfstyle ~ .mfcats .mfcat{min-height:78px!important;gap:1px}.mfstyle ~ .mfcats .mfcat .mfi{font-size:28px!important}.mfstyle ~ .mfcats .mfcat small{font-size:13px}.mfstyle ~ .mfopts{margin-top:4px}.mfstyle{padding:3px;margin-top:0}.mfstyle ~ * .mfbadge,.mfstyle ~ .mfcats .mfbadge{margin-top:2px;padding:2px 10px}}
+@media (max-width:699px) and (orientation:portrait){.mfstyle ~ .mfcats .mfcat{min-height:104px;padding:6px 10px}.mfstyle ~ .mfcats .mfcat .mfi{font-size:40px}.mfstyle ~ .mfcats{gap:10px}.mfstyle ~ .mfintro{font-size:21px;margin:2px 0 8px}}
+#mfbody{overflow-y:auto;overflow-x:hidden}
+@media (orientation:landscape) and (min-width:640px){.mqwrap{flex-direction:row}.mqmain{flex:1.35}.mqside{flex:1;max-width:42%}.mqfb{flex:1;max-height:none;min-height:0}.mqopts{gap:8px}}
+@media (max-height:520px){.mqqin{min-height:54px;font-size:21px;padding:4px 10px}.mqfb{font-size:13px;min-height:40px}.mqprog{margin:0}.mqdot{width:20px;height:20px}.mqopt{min-height:44px;font-size:20px}.mfstyle{margin-bottom:4px}.mfstyle button{min-height:42px;font-size:18px}}
+@media (max-width:420px){.mqdot{width:21px;height:21px;border-width:2px}.mqdots{gap:4px}#matchfollow .stitle{font-size:18px}.mqopt{padding:6px 6px 6px 28px;font-size:19px;border-radius:20px}.mqqin{font-size:21px}.mqfb{font-size:14px}}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
-window.LLMF={P,STATES:ST,COUNTRIES:CO,KIDS:KI,menu,play,draw,fit,mastered,tricky,get G(){return G},save:psave};
+window.LLMF={P,STATES:ST,COUNTRIES:CO,KIDS:KI,menu,play,draw,fit,mastered,tricky,get G(){return G},save:psave,get QZ(){return QZ},quizPlay,qPrompt};
 })();
